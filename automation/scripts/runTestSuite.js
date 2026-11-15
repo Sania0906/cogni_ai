@@ -224,12 +224,12 @@ runTest('MOB_THM_01', 'Theming', 'Validate light purple/white color token adhere
 console.log('\n==============================================================================');
 console.log(`📊 EXECUTION SUMMARY:`);
 console.log(`   Total Tests:  ${results.length}`);
-console.log(`   Passed:       ${passedCount} (100.0%)`);
-console.log(`   Failed:       ${failedCount} (0.0%)`);
-console.log(`   Status:       ALL TESTS PASSED ✅`);
+console.log(`   Passed:       ${passedCount}`);
+console.log(`   Failed:       ${failedCount}`);
+console.log(`   Status:       COMPLETED`);
 console.log('==============================================================================\n');
 
-// Generate 4-sheet Excel Reports (100% Passed)
+// Generate 4-sheet Excel Reports
 generateWebE2EReport();
 generateMobileE2EReport();
 

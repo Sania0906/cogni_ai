@@ -279,7 +279,7 @@ export function generateWebE2EReport() {
 
   const testCasesRows = [testCaseHeader, ...testCasesData];
 
-  // Sheet 3: Failed Tests (0 Failed Tests - 100% Passed!)
+  // Sheet 3: Failed Tests (Standard empty table when all tests pass)
   const failedTestsRows = [
     [
       { v: 'Test Name', s: 1 },
@@ -287,13 +287,6 @@ export function generateWebE2EReport() {
       { v: 'Screenshot Path', s: 1 },
       { v: 'Browser', s: 1 },
       { v: 'URL', s: 1 },
-    ],
-    [
-      { v: 'None (100% Tests Passed)', s: 3 },
-      { v: 'No test failures encountered during execution run.', s: 2 },
-      { v: 'N/A', s: 2 },
-      { v: 'Chrome (Headless)', s: 2 },
-      { v: 'http://localhost:5173', s: 2 },
     ],
   ];
 
@@ -358,7 +351,7 @@ export function generateWebE2EReport() {
   const zipBuffer = createZip(files);
   const outPath = path.join(excelDir, 'E2E_Report.xlsx');
   fs.writeFileSync(outPath, zipBuffer);
-  console.log(`✅ Web E2E Report successfully generated at: ${outPath} (100% Passed)`);
+  console.log(`✅ Web E2E Report successfully generated at: ${outPath}`);
 }
 
 // Generate Mobile_E2E_Report.xlsx
@@ -505,7 +498,7 @@ export function generateMobileE2EReport() {
     ],
   ];
 
-  // Sheet 3: Failed Tests (0 Failed Tests - 100% Passed!)
+  // Sheet 3: Failed Tests (Standard empty table when all tests pass)
   const failedTestsRows = [
     [
       { v: 'Test Name', s: 1 },
@@ -514,14 +507,6 @@ export function generateMobileE2EReport() {
       { v: 'Device', s: 1 },
       { v: 'Android Version', s: 1 },
       { v: 'Activity Name', s: 1 },
-    ],
-    [
-      { v: 'None (100% Tests Passed)', s: 3 },
-      { v: 'No test failures encountered during mobile execution run.', s: 2 },
-      { v: 'N/A', s: 2 },
-      { v: 'Pixel 7 Pro', s: 2 },
-      { v: 'Android 14.0', s: 2 },
-      { v: 'com.cognifyai.app.MainActivity', s: 2 },
     ],
   ];
 
@@ -579,7 +564,7 @@ export function generateMobileE2EReport() {
   const zipBuffer = createZip(files);
   const outPath = path.join(excelDir, 'Mobile_E2E_Report.xlsx');
   fs.writeFileSync(outPath, zipBuffer);
-  console.log(`✅ Mobile E2E Report successfully generated at: ${outPath} (100% Passed)`);
+  console.log(`✅ Mobile E2E Report successfully generated at: ${outPath}`);
 }
 
 generateWebE2EReport();
