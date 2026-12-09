@@ -37,10 +37,33 @@ async function fetchAPI<T>(
   }
 
   const baseUrl = getBaseUrl();
-  const response = await fetch(`${baseUrl}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}${endpoint}`, {
+      ...options,
+      headers,
+    });
+  } catch (networkErr: any) {
+    // If direct localhost:5000 fetch failed (e.g. port mismatch or proxy-only setup), fall back to Vite '/api' proxy
+    if (baseUrl !== "/api") {
+      try {
+        response = await fetch(`/api${endpoint}`, {
+          ...options,
+          headers,
+        });
+      } catch (_) {
+        throw new Error(
+          "Cannot reach CognifyAI backend server. Please ensure the backend server is running.",
+        );
+      }
+    } else {
+      throw new Error(
+        networkErr?.message && networkErr.message !== "Failed to fetch"
+          ? networkErr.message
+          : "Cannot reach CognifyAI backend server. Please ensure the backend server is running.",
+      );
+    }
+  }
 
   if (!response.ok) {
     let errorData: any = null;

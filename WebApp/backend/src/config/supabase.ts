@@ -137,3 +137,28 @@ export async function findAuthUserByEmail(
   return null;
 }
 
+export const SUPABASE_UNAVAILABLE_MESSAGE =
+  "Authentication service (Supabase) is currently paused or unreachable. Please restore your Supabase project in the Supabase Dashboard (https://supabase.com/dashboard) and try again.";
+
+/**
+ * Detects DNS/network transport failures (e.g. paused or deleted Supabase project)
+ * wrapped by supabase-js inside AuthRetryableFetchError / TypeError("fetch failed").
+ */
+export function isSupabaseNetworkError(err: any): boolean {
+  if (!err) return false;
+  const msg = String(err.message || err.error_description || "").toLowerCase();
+  const code = String(err.code || err?.cause?.code || "").toUpperCase();
+  const name = String(err.name || "");
+  return (
+    name === "AuthRetryableFetchError" ||
+    msg.includes("fetch failed") ||
+    msg.includes("enotfound") ||
+    msg.includes("econnrefused") ||
+    msg.includes("etimedout") ||
+    code === "ENOTFOUND" ||
+    code === "ECONNREFUSED" ||
+    code === "ETIMEDOUT"
+  );
+}
+
+

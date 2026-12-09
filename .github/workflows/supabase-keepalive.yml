@@ -1,0 +1,50 @@
+name: Supabase Keep-Alive
+
+on:
+  schedule:
+    # Ping every 3 days so Supabase free-tier projects never auto-pause after 7 days of inactivity
+    - cron: '0 0 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    name: Keep Supabase Project Active
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check Supabase Keep-Alive Secrets
+        id: check
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "NOTICE: SUPABASE_URL or SUPABASE_ANON_KEY secret is not configured in GitHub Repository Settings -> Secrets and variables -> Actions."
+            echo "Add both secrets to enable automatic Supabase keep-alive pings every 3 days."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Ping Supabase Auth & REST API
+        if: steps.check.outputs.configured == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          BASE_URL="${SUPABASE_URL%/}"
+          echo "Checking Supabase Auth health endpoint..."
+          AUTH_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" -H "apikey: $SUPABASE_ANON_KEY" "$BASE_URL/auth/v1/health")
+          echo "Auth health HTTP status: $AUTH_STATUS"
+
+          echo "Querying Supabase REST endpoint to record database activity..."
+          REST_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "$BASE_URL/rest/v1/profiles?select=id&limit=1")
+          echo "REST keep-alive HTTP status: $REST_STATUS"
+
+          if [ "$AUTH_STATUS" -lt 200 ] || [ "$AUTH_STATUS" -ge 500 ] || [ "$REST_STATUS" -lt 200 ] || [ "$REST_STATUS" -ge 500 ]; then
+            echo "ERROR: Supabase project did not respond cleanly (auth=$AUTH_STATUS, rest=$REST_STATUS). Check if it is paused in the Supabase Dashboard."
+            exit 1
+          fi

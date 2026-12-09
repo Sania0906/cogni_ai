@@ -4,7 +4,7 @@ import dotenv from "dotenv";
 import { request } from "http";
 import path from "path";
 import { fileURLToPath } from "url";
-import { isSupabaseConfigured } from "./config/supabase.js";
+import { isSupabaseConfigured, supabaseAdmin, isSupabaseNetworkError } from "./config/supabase.js";
 
 // Import Routes
 import authRoutes from "./routes/auth.js";
@@ -183,10 +183,35 @@ app.use(
   },
 );
 
+// Lightweight periodic keep-alive so active backend deployments prevent Supabase inactivity pausing
+function startSupabaseKeepAlive() {
+  if (!isSupabaseConfigured()) return;
+
+  const pingSupabase = async () => {
+    try {
+      const { error } = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .limit(1);
+      if (error && isSupabaseNetworkError(error)) {
+        console.warn("[Supabase Keep-Alive] Project is currently paused or unreachable.");
+      }
+    } catch (err) {
+      if (isSupabaseNetworkError(err)) {
+        console.warn("[Supabase Keep-Alive] Project is currently paused or unreachable.");
+      }
+    }
+  };
+
+  setTimeout(pingSupabase, 10_000).unref?.();
+  setInterval(pingSupabase, 6 * 60 * 60 * 1000).unref?.();
+}
+
 // Connect to Database and start listening
 async function startServer() {
   if (isSupabaseConfigured()) {
     console.log("Supabase configuration detected. Validating connection...");
+    startSupabaseKeepAlive();
   } else {
     console.error(
       "ERROR: Supabase is NOT configured. Please verify SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.",

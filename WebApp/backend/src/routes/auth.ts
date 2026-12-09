@@ -13,7 +13,13 @@ import {
   forgotPasswordRateLimiter,
   resetPasswordRateLimiter,
 } from "../middleware/rateLimiter.js";
-import { supabase, supabaseAdmin, isSupabaseConfigured } from "../config/supabase.js";
+import {
+  supabase,
+  supabaseAdmin,
+  isSupabaseConfigured,
+  isSupabaseNetworkError,
+  SUPABASE_UNAVAILABLE_MESSAGE,
+} from "../config/supabase.js";
 import jwt from "jsonwebtoken";
 
 const router = Router();
@@ -118,6 +124,9 @@ router.post("/signup", signupRateLimiter, async (req, res) => {
 
     if (authError && !userObj) {
       console.error("Signup Auth Error:", authError);
+      if (isSupabaseNetworkError(authError)) {
+        return res.status(503).json({ message: SUPABASE_UNAVAILABLE_MESSAGE });
+      }
       return res.status(400).json({
         message: authError.message || "Failed to create user",
       });
@@ -172,6 +181,9 @@ router.post("/signup", signupRateLimiter, async (req, res) => {
 
   } catch (err: any) {
     console.error("Supabase Signup Exception:", err);
+    if (isSupabaseNetworkError(err)) {
+      return res.status(503).json({ message: SUPABASE_UNAVAILABLE_MESSAGE });
+    }
     return res
       .status(500)
       .json({
@@ -206,6 +218,9 @@ router.post("/login", loginRateLimiter, async (req, res) => {
     });
 
     if (error) {
+      if (isSupabaseNetworkError(error)) {
+        return res.status(503).json({ message: SUPABASE_UNAVAILABLE_MESSAGE });
+      }
       const errMsg = error.message.toLowerCase();
       if (
         errMsg.includes("confirm") ||
@@ -257,6 +272,9 @@ router.post("/login", loginRateLimiter, async (req, res) => {
     });
   } catch (err: any) {
     console.error("Supabase Login Exception:", err);
+    if (isSupabaseNetworkError(err)) {
+      return res.status(503).json({ message: SUPABASE_UNAVAILABLE_MESSAGE });
+    }
     return res
       .status(500)
       .json({ message: err.message || "Internal server error during login" });
@@ -298,6 +316,9 @@ router.post("/refresh", async (req, res) => {
     });
 
     if (error || !data.session) {
+      if (isSupabaseNetworkError(error)) {
+        return res.status(503).json({ message: SUPABASE_UNAVAILABLE_MESSAGE });
+      }
       return res
         .status(401)
         .json({ message: error?.message || "Invalid or expired refresh token" });
@@ -337,6 +358,9 @@ router.post("/verify-otp", verifyOtpRateLimiter, async (req, res) => {
     });
 
     if (error || !data.user) {
+      if (isSupabaseNetworkError(error)) {
+        return res.status(503).json({ message: SUPABASE_UNAVAILABLE_MESSAGE });
+      }
       return res
         .status(400)
         .json({ message: error?.message || "Invalid or expired reset code" });
@@ -382,6 +406,9 @@ router.post("/forgot-password", forgotPasswordRateLimiter, async (req, res) => {
       redirectTo,
     });
     if (error) {
+      if (isSupabaseNetworkError(error)) {
+        return res.status(503).json({ message: SUPABASE_UNAVAILABLE_MESSAGE });
+      }
       return res.status(400).json({ message: error.message });
     }
 
@@ -390,6 +417,9 @@ router.post("/forgot-password", forgotPasswordRateLimiter, async (req, res) => {
       email: formattedEmail,
     });
   } catch (err: any) {
+    if (isSupabaseNetworkError(err)) {
+      return res.status(503).json({ message: SUPABASE_UNAVAILABLE_MESSAGE });
+    }
     return res
       .status(500)
       .json({ message: err.message || "Failed to send reset code" });
@@ -454,6 +484,9 @@ router.post("/reset-password", resetPasswordRateLimiter, async (req, res) => {
     const { data, error } = verificationResult;
 
     if (error || !data?.user) {
+      if (isSupabaseNetworkError(error)) {
+        return res.status(503).json({ message: SUPABASE_UNAVAILABLE_MESSAGE });
+      }
       const emailDomain = formattedEmail.includes("@")
         ? formattedEmail.split("@")[1]
         : "unknown";
