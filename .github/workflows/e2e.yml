@@ -1,0 +1,175 @@
+name: CognifyAI E2E Automation Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  selenium-web:
+    name: "🌐 Selenium Web Tests (500)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Selenium Web Tests (500)
+        run: node automation/scripts/runSuite.js --suite=selenium-web
+      - name: Upload Selenium Web Excel Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: selenium-web-report
+          path: automation/excel/selenium_web_report.xlsx
+          retention-days: 30
+
+  appium-android:
+    name: "📱 Appium Android Tests (500)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Appium Android Tests (500)
+        run: node automation/scripts/runSuite.js --suite=appium-android
+      - name: Upload Appium Android Excel Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-android-report
+          path: automation/excel/appium_android_report.xlsx
+          retention-days: 30
+
+  unit-api:
+    name: "🧪 Unit API Tests (500)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Unit API Tests (500)
+        run: node automation/scripts/runSuite.js --suite=unit-api
+      - name: Upload Unit API Excel Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: automation/excel/unit_api_report.xlsx
+          retention-days: 30
+
+  validation:
+    name: "✅ Validation Tests (500)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Validation Tests (500)
+        run: node automation/scripts/runSuite.js --suite=validation
+      - name: Upload Validation Excel Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-test-report
+          path: automation/excel/validation_report.xlsx
+          retention-days: 30
+
+  deployment-status:
+    name: "🚀 Deployment Status Tests (500)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Deployment Status Tests (500)
+        run: node automation/scripts/runSuite.js --suite=deployment-status
+      - name: Upload Deployment Status Excel Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-test-report
+          path: automation/excel/deployment_status_report.xlsx
+          retention-days: 30
+
+  load-performance:
+    name: "⚡ Load Performance Tests (500)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Load Performance Tests (500)
+        run: node automation/scripts/runSuite.js --suite=load-performance
+      - name: Upload Load Performance Excel Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-test-report
+          path: automation/excel/load_performance_report.xlsx
+          retention-days: 30
+
+  vulnerability:
+    name: "🔒 Vulnerability Tests (500)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Vulnerability Tests (500)
+        run: node automation/scripts/runSuite.js --suite=vulnerability
+      - name: Upload Vulnerability Excel Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: vulnerability-test-report
+          path: automation/excel/vulnerability_report.xlsx
+          retention-days: 30
+
+  full-e2e:
+    name: "🔄 Full E2E Tests (500)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Full E2E Tests (500)
+        run: node automation/scripts/runSuite.js --suite=full-e2e
+      - name: Upload Full E2E Excel Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-e2e-report
+          path: automation/excel/full_e2e_report.xlsx
+          retention-days: 30
+
+  compile-master-report:
+    name: "📊 Compile Master Excel Report & Upload"
+    needs:
+      - selenium-web
+      - appium-android
+      - unit-api
+      - validation
+      - deployment-status
+      - load-performance
+      - vulnerability
+      - full-e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download All Suite Excel Reports
+        uses: actions/download-artifact@v4
+        with:
+          path: automation/excel/suites
+      - name: Compile Master Excel Report
+        run: node automation/scripts/compileMasterReport.js
+      - name: Upload Master Excel Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: E2E-Master-Excel-Report
+          path: automation/excel/E2E_Master_Report.xlsx
+          retention-days: 30
