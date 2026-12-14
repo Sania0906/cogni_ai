@@ -1,0 +1,56 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "webapp": {
+      "root": "WebApp",
+      "framework": "vite",
+      "buildCommand": "npx vite build && node post-build.cjs",
+      "outputDirectory": "dist/client",
+      "rewrites": [
+        {
+          "source": "/(.*)",
+          "destination": "/index.html"
+        }
+      ]
+    },
+    "backend": {
+      "root": "WebApp/backend",
+      "framework": "express",
+      "entrypoint": "src/server.ts",
+      "buildCommand": "npm run build",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "ml_engine",
+          "format": "url",
+          "env": "ML_SERVICE_URL"
+        }
+      ]
+    },
+    "ml_engine": {
+      "root": "ml_engine",
+      "framework": "fastapi",
+      "entrypoint": "src/inference_service.py"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/health",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "webapp"
+      }
+    }
+  ]
+}

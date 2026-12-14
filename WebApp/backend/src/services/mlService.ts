@@ -21,6 +21,9 @@ export function isMlProductionEnvironment(env: NodeJS.ProcessEnv = process.env):
   if (ML_TRUTHY_FLAGS.has((env.RENDER || "").trim().toLowerCase())) {
     return true;
   }
+  if (ML_TRUTHY_FLAGS.has((env.VERCEL || "").trim().toLowerCase())) {
+    return true;
+  }
   if (ML_TRUTHY_FLAGS.has((env.ML_REQUIRE_SECRET || "").trim().toLowerCase())) {
     return true;
   }
@@ -132,6 +135,12 @@ export class MLService {
     return normalizeServiceUrl(process.env.ML_SERVICE_URL || process.env.ML_ENGINE_URL);
   }
 
+  private buildEndpointUrl(endpointPath: string): string {
+    const base = `${this.getBaseUrl()}/`;
+    const relative = endpointPath.replace(/^\/+/, "");
+    return new URL(relative, base).toString();
+  }
+
   private getServiceHeaders(extra: Record<string, string> = {}): Record<string, string> {
     const secret = process.env.ML_SERVICE_SECRET?.trim();
     return {
@@ -168,7 +177,7 @@ export class MLService {
 
     try {
       const res = await this.fetchWithTimeout(
-        `${this.getBaseUrl()}/health`,
+        this.buildEndpointUrl("/health"),
         { headers: this.getServiceHeaders() },
         2000
       );
@@ -211,7 +220,7 @@ export class MLService {
     if (online) {
       try {
         const res = await this.fetchWithTimeout(
-          `${this.getBaseUrl()}/predict/ats`,
+          this.buildEndpointUrl("/predict/ats"),
           {
             method: "POST",
             headers: this.getServiceHeaders({ "Content-Type": "application/json" }),
@@ -248,7 +257,7 @@ export class MLService {
     if (online) {
       try {
         const res = await this.fetchWithTimeout(
-          `${this.getBaseUrl()}/predict/career`,
+          this.buildEndpointUrl("/predict/career"),
           {
             method: "POST",
             headers: this.getServiceHeaders({ "Content-Type": "application/json" }),
@@ -284,7 +293,7 @@ export class MLService {
     if (online) {
       try {
         const res = await this.fetchWithTimeout(
-          `${this.getBaseUrl()}/score-candidates`,
+          this.buildEndpointUrl("/score-candidates"),
           {
             method: "POST",
             headers: this.getServiceHeaders({ "Content-Type": "application/json" }),

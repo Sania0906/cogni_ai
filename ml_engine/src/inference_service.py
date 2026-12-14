@@ -60,6 +60,8 @@ def is_production_environment() -> bool:
             return True
     if os.getenv("RENDER", "").strip().lower() in ("true", "1", "yes"):
         return True
+    if os.getenv("VERCEL", "").strip().lower() in ("true", "1", "yes"):
+        return True
     if os.getenv("ML_REQUIRE_SECRET", "").strip().lower() in ("true", "1", "yes"):
         return True
     return False

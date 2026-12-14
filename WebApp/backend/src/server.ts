@@ -38,6 +38,14 @@ import compression from "compression";
 // Middleware
 app.use(compression());
 
+const vercelOrigins = [
+  process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL.trim()}` : "",
+  process.env.VERCEL_BRANCH_URL ? `https://${process.env.VERCEL_BRANCH_URL.trim()}` : "",
+  process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`
+    : "",
+].filter(Boolean);
+
 const allowedOriginsSet = new Set(
   [
     ...(process.env.CORS_ALLOWED_ORIGINS || "")
@@ -45,6 +53,7 @@ const allowedOriginsSet = new Set(
       .map((o) => o.trim())
       .filter(Boolean),
     ...(process.env.RENDER_EXTERNAL_URL ? [process.env.RENDER_EXTERNAL_URL.trim()] : []),
+    ...vercelOrigins,
   ]
 );
 
@@ -87,8 +96,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// Development Mode: Native Reverse Proxy to Vite on Port 8080
-if (process.env.NODE_ENV !== "production") {
+// Development Mode: Native Reverse Proxy to Vite on Port 5173 (skipped on Vercel serverless)
+if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
   app.use((req, res, next) => {
     // Bypass proxy for API and health endpoints
     if (req.path.startsWith("/api") || req.path === "/health") {
@@ -156,8 +165,8 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Production Mode: Serve Frontend Build Files & Support Client-side Router
-if (process.env.NODE_ENV === "production") {
+// Production Mode (Non-Vercel): Serve Frontend Build Files & Support Client-side Router
+if (process.env.NODE_ENV === "production" && !process.env.VERCEL) {
   const clientBuildPath = path.resolve(__dirname, "../../dist/client");
   app.use(express.static(clientBuildPath));
 
@@ -241,4 +250,8 @@ async function startServer() {
   startListening(currentPort);
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;
