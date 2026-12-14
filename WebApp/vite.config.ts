@@ -45,6 +45,7 @@ export default defineConfig({
     },
   },
   vite: {
+    base: process.env.VITE_BASE_PATH || "/",
     plugins: [copyShellToIndexPlugin()],
     server: {
       port: 5173,

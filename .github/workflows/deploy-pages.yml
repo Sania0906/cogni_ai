@@ -1,0 +1,67 @@
+name: Deploy WebApp to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Static WebApp for GitHub Pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install WebApp dependencies
+        run: |
+          cd WebApp
+          npm install --no-audit --no-fund
+
+      - name: Build WebApp SPA bundle
+        env:
+          VITE_BASE_PATH: /cogni_ai/
+          CUSTOM_VITE_API_URL: ${{ vars.VITE_API_URL }}
+        run: |
+          cd WebApp
+          export VITE_API_URL="${CUSTOM_VITE_API_URL:-https://cognifyai-web.onrender.com/api}"
+          npx vite build
+          node post-build.cjs
+          cp dist/client/index.html dist/client/404.html
+          touch dist/client/.nojekyll
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: WebApp/dist/client
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

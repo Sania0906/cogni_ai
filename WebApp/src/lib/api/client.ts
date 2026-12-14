@@ -5,6 +5,11 @@ const isLocalhostEnvUrl =
   /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(rawEnvApiUrl);
 
 export function getBaseUrl(): string {
+  // Explicit non-localhost API URL (e.g. Render backend URL for GitHub Pages static deployment)
+  if (rawEnvApiUrl && !isLocalhostEnvUrl) {
+    return rawEnvApiUrl;
+  }
+
   if (typeof window !== "undefined") {
     // When accessed in a browser from a network IP (e.g. mobile device on local Wi-Fi) or domain,
     // use relative '/api' so requests route through the Vite proxy/web server instead of attempting
@@ -15,7 +20,7 @@ export function getBaseUrl(): string {
   }
 
   if (import.meta.env?.PROD) {
-    return rawEnvApiUrl && !isLocalhostEnvUrl ? rawEnvApiUrl : "/api";
+    return "/api";
   }
 
   return rawEnvApiUrl || "/api";

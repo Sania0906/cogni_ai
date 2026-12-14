@@ -1,10 +1,32 @@
 import axios from "axios";
+import Constants from "expo-constants";
+
+function resolveApiBaseUrl(): string {
+  const envUrl = (process.env.EXPO_PUBLIC_API_URL || "").trim();
+
+  // Production / preview HTTPS deployments (e.g. Render) always take precedence
+  if (envUrl.startsWith("https://")) {
+    return envUrl;
+  }
+
+  // In Expo Go LAN development, prefer the active Metro host IPv4 so Wi-Fi IP changes never break API calls
+  const hostUri =
+    Constants.expoConfig?.hostUri ||
+    (Constants as any).manifest2?.extra?.expoGo?.debuggerHost ||
+    (Constants as any).manifest?.debuggerHost ||
+    "";
+  const hostOnly = typeof hostUri === "string" ? hostUri.split(":")[0].trim() : "";
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostOnly)) {
+    return `http://${hostOnly}:5000/api`;
+  }
+
+  return envUrl || "http://192.168.31.93:5000/api";
+}
 
 // Default API Base URL pointing to Node Express backend.
-// Detected LAN IP for physical device / Expo Go dev: 192.168.31.93.
 // In EAS preview/production (MobileApp/eas.json), EXPO_PUBLIC_API_URL targets the
 // expected Render Blueprint hostname (https://cognifyai-web.onrender.com/api, pending deployment).
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL || "http://192.168.31.93:5000/api";
+const BASE_URL = resolveApiBaseUrl();
 
 // Render free-tier web services sleep after 15 minutes of inactivity and take ~30-60s on cold start.
 // Use a 65s default request timeout so first cold wake-up requests do not abort prematurely.
